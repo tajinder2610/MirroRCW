@@ -28,6 +28,8 @@ flowchart LR
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
 | `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
 
+**Board document (Yjs).** One `Y.Map` named `objects` maps an object id to a nested `Y.Map` of fields: `type`, `x`, `y`, `w`, `h`, `text`, plus `from` and `to` for connectors.
+
 **Tokens.** Board tokens are signed JWTs with `{b: boardId, role, name}`. The role in the token is checked by the server on every REST call and every WebSocket connection. Account tokens carry `{uid, name}`.
 
 ## Permissions

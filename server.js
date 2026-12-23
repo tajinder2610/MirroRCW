@@ -91,6 +91,35 @@ app.post('/api/boards/:id/share', auth(['owner']), (req, res) => {
   res.json({ token: boardToken(req.params.id, role) });
 });
 
+// REST writes go through the same Yjs document as the canvas
+async function withDoc(name, fn) {
+  const c = await hp.openDirectConnection(name, {});
+  let out;
+  try { await c.transact(d => { out = fn(d.getMap('objects')); }); }
+  finally { await c.disconnect(); }
+  return out;
+}
+const TYPES = ['sticky', 'rect', 'ellipse', 'text', 'connector', 'frame'];
+const clean = b => Object.fromEntries(['type', 'x', 'y', 'w', 'h', 'text'].filter(k => b[k] !== undefined && (k === 'type' ? TYPES.includes(b[k]) : k === 'text' ? typeof b[k] === 'string' : Number.isFinite(b[k]))).map(k => [k, b[k]]));
+app.get('/api/boards/:id/objects', auth(['owner', 'editor', 'commenter', 'viewer']), wrap(async (req, res) => {
+  res.json({ objects: await withDoc(req.params.id, m => [...m].map(([id, o]) => ({ id, ...o.toJSON() }))) });
+}));
+app.post('/api/boards/:id/objects', auth(['owner', 'editor']), wrap(async (req, res) => {
+  const o = clean(req.body);
+  if (!o.type) return res.status(400).json({ error: 'Invalid type' });
+  const id = crypto.randomUUID();
+  await withDoc(req.params.id, m => m.set(id, new Y.Map(Object.entries({ x: 0, y: 0, w: 160, h: 120, text: '', ...o }))));
+  res.status(201).json({ id });
+}));
+app.patch('/api/boards/:id/objects/:oid', auth(['owner', 'editor']), wrap(async (req, res) => {
+  const found = await withDoc(req.params.id, m => {
+    const o = m.get(req.params.oid);
+    if (o) for (const [k, v] of Object.entries(clean(req.body))) o.set(k, v);
+    return !!o;
+  });
+  res.status(found ? 200 : 404).json(found ? { id: req.params.oid } : { error: 'Not found' });
+}));
+
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
