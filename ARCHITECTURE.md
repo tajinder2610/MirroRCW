@@ -6,13 +6,14 @@ Mirro is an Express API with an embedded Yjs sync server, backed by MongoDB.
 
 ```mermaid
 flowchart LR
-  C["Yjs clients"] <-->|"WebSocket /ws"| S["API and sync server: Express and Hocuspocus"]
+  C["React and Konva canvas"] <-->|"Yjs updates over WebSocket /ws"| S["API and sync server: Express and Hocuspocus"]
   C -->|"REST /api"| S
   S --> M[("MongoDB")]
 ```
 
 | Component | Responsibility |
 |---|---|
+| Web client | Canvas rendering, local undo, presence, offline cache, tools panel |
 | API | Registration, login, boards, roles and share links |
 | Sync server | Hocuspocus WebSocket server holding the Yjs document per board, role enforcement, persistence |
 | Persistence | MongoDB: snapshots plus incremental updates |

@@ -22,8 +22,9 @@ Requires Node.js 20.6 or newer and a MongoDB database (MongoDB Atlas free tier w
 
 ```bash
 npm install
+npm run build
 cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
-npm start                   # API on http://localhost:3000
+npm start                   # http://localhost:3000
 ```
 
 ### Configuration
@@ -57,6 +58,7 @@ These endpoints write through the same Yjs document as the canvas, so open brows
 
 ```
 server.js          Express API, Yjs sync server, persistence
+client/            React canvas (main.jsx, extras.jsx)
 ```
 
 ## AI usage log
