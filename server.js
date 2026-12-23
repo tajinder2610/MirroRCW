@@ -91,6 +91,18 @@ app.post('/api/boards/:id/share', auth(['owner']), (req, res) => {
   res.json({ token: boardToken(req.params.id, role) });
 });
 
+if (process.env.ENABLE_EVAL_HOOKS === 'true') app.post('/api/eval/session', wrap(async (req, res) => {
+  const id = crypto.randomUUID();
+  await col('boards').insertOne({ _id: id, eval: true });
+  const out = { board_id: id };
+  for (const r of ['owner', 'editor', 'commenter', 'viewer']) {
+    const email = `${r}-${id.slice(0, 8)}@eval.local`;
+    await col('users').insertOne({ email, eval: true });
+    out[r + '_token'] = boardToken(id, r, email);
+  }
+  res.json(out);
+}));
+
 // REST writes go through the same Yjs document as the canvas
 async function withDoc(name, fn) {
   const c = await hp.openDirectConnection(name, {});

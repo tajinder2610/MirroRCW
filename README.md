@@ -34,6 +34,24 @@ All settings live in `.env` (see `.env.example`).
 |---|---|---|
 | `MONGODB_URI` | Yes | MongoDB connection string, including the database name |
 | `JWT_SECRET` | Yes | Secret used to sign tokens |
+| `ENABLE_EVAL_HOOKS` | For evaluation | Set to `true` to enable `POST /api/eval/session` |
+
+## Evaluation endpoints
+
+With `ENABLE_EVAL_HOOKS=true`:
+
+```bash
+curl -X POST http://localhost:3000/api/eval/session
+# {"board_id": "...", "owner_token": "...", "editor_token": "...", "commenter_token": "...", "viewer_token": "..."}
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/boards/$BOARD/objects
+curl -X POST  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"type":"sticky","x":0,"y":0,"w":160,"h":120,"text":"Hello"}' http://localhost:3000/api/boards/$BOARD/objects
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"text":"Updated"}' http://localhost:3000/api/boards/$BOARD/objects/$ID
+```
+
+These endpoints write through the same Yjs document as the canvas, so open browsers update live. Viewers and commenters receive `403` on writes.
 
 ## Project layout
 
