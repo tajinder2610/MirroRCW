@@ -26,6 +26,21 @@ const auth = roles => (req, res, next) => {
 };
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 
+app.post('/api/register', wrap(async (req, res) => {
+  const { email, password } = req.body;
+  if (typeof email !== 'string' || typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Email and 8+ character password required' });
+  const salt = crypto.randomBytes(16).toString('hex');
+  try {
+    const r = await col('users').insertOne({ email, salt, hash: hash(password, salt) });
+    res.json({ token: sign({ uid: String(r.insertedId), name: email }) });
+  } catch (e) { if (e.code !== 11000) throw e; res.status(409).json({ error: 'Email already registered' }); }
+}));
+app.post('/api/login', wrap(async (req, res) => {
+  const { email, password } = req.body;
+  const u = typeof email === 'string' && await col('users').findOne({ email });
+  if (!u || typeof password !== 'string' || hash(password, u.salt) !== u.hash) return res.status(401).json({ error: 'Wrong email or password' });
+  res.json({ token: sign({ uid: String(u._id), name: email }) });
+}));
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
 server.listen(PORT, () => console.log('Mirro on http://localhost:' + PORT));
