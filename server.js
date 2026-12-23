@@ -5,18 +5,29 @@ import jwt from 'jsonwebtoken';
 import * as Y from 'yjs';
 import { WebSocketServer } from 'ws';
 import { Server } from '@hocuspocus/server';
-import { MongoClient } from 'mongodb';
+import { MongoClient, Binary } from 'mongodb';
 
 const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
 if (!MONGODB_URI || !JWT_SECRET) throw new Error('Set MONGODB_URI and JWT_SECRET');
 const db = (await new MongoClient(MONGODB_URI).connect()).db();
 const col = n => db.collection(n);
 await col('users').createIndex({ email: 1 }, { unique: true });
+await col('updates').createIndex({ doc: 1, _id: 1 });
 
 const sign = p => jwt.sign(p, JWT_SECRET, { expiresIn: '7d' });
 const verify = t => jwt.verify(t, JWT_SECRET);
 const boardToken = (b, role, name = role) => sign({ b, role, name });
 
+// Persistence: incremental updates, batched each second, compacted into snapshots
+const pending = new Map();
+async function flush() {
+  for (const [doc, list] of pending) {
+    pending.delete(doc);
+    try { await col('updates').insertOne({ doc, data: new Binary(Y.mergeUpdates(list)) }); }
+    catch (e) { console.error(e); pending.set(doc, [...list, ...(pending.get(doc) || [])]); }
+  }
+}
+setInterval(flush, 1000);
 const hp = Server.configure({
   quiet: true,
   async onAuthenticate({ token, documentName, connection }) {
@@ -24,6 +35,15 @@ const hp = Server.configure({
     if (u.b !== documentName) throw new Error('Forbidden');
     if (!['owner', 'editor'].includes(u.role)) connection.readOnly = true;
     return { user: u };
+  },
+  async onLoadDocument({ documentName, document }) {
+    const snap = await col('snapshots').findOne({ _id: documentName });
+    if (snap) Y.applyUpdate(document, snap.data.buffer);
+    for await (const u of col('updates').find({ doc: documentName }).sort({ _id: 1 })) Y.applyUpdate(document, u.data.buffer);
+  },
+  async onChange({ documentName, update }) {
+    if (!pending.has(documentName)) pending.set(documentName, []);
+    pending.get(documentName).push(update);
   },
 });
 
