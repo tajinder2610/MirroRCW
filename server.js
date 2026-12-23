@@ -41,6 +41,18 @@ app.post('/api/login', wrap(async (req, res) => {
   if (!u || typeof password !== 'string' || hash(password, u.salt) !== u.hash) return res.status(401).json({ error: 'Wrong email or password' });
   res.json({ token: sign({ uid: String(u._id), name: email }) });
 }));
+app.post('/api/boards', auth(), wrap(async (req, res) => {
+  if (!req.user.uid) return res.status(403).json({ error: 'Log in first' });
+  const id = crypto.randomUUID();
+  await col('boards').insertOne({ _id: id, owner: req.user.uid });
+  res.json({ board_id: id, token: boardToken(id, 'owner', req.user.name) });
+}));
+app.post('/api/boards/:id/share', auth(['owner']), (req, res) => {
+  const { role } = req.body;
+  if (!['editor', 'commenter', 'viewer'].includes(role)) return res.status(400).json({ error: 'Bad role' });
+  res.json({ token: boardToken(req.params.id, role) });
+});
+
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
 server.listen(PORT, () => console.log('Mirro on http://localhost:' + PORT));

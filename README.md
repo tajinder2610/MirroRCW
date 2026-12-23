@@ -8,6 +8,12 @@ Mirro is a realtime collaborative whiteboard with an AI facilitator. Teams edit 
 
 Work in progress. Features are added one commit at a time and listed below as they land.
 
+## Features
+
+| Area | What is included |
+|---|---|
+| Auth and permissions | Registration and login, boards, four roles enforced on the server, role-scoped share links |
+
 ## Quick start
 
 Requires Node.js 20.6 or newer and a MongoDB database (MongoDB Atlas free tier works).
