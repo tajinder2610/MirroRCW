@@ -8,6 +8,31 @@ Mirro is a realtime collaborative whiteboard with an AI facilitator. Teams edit 
 
 Work in progress. Features are added one commit at a time and listed below as they land.
 
+## Quick start
+
+Requires Node.js 20.6 or newer and a MongoDB database (MongoDB Atlas free tier works).
+
+```bash
+npm install
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+npm start                   # API on http://localhost:3000
+```
+
+### Configuration
+
+All settings live in `.env` (see `.env.example`).
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | Yes | MongoDB connection string, including the database name |
+| `JWT_SECRET` | Yes | Secret used to sign tokens |
+
+## Project layout
+
+```
+server.js          Express API
+```
+
 ## AI usage log
 
 | Where | How AI was used | How it was checked |

@@ -1,0 +1,31 @@
+import express from 'express';
+import http from 'http';
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { MongoClient } from 'mongodb';
+
+const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
+if (!MONGODB_URI || !JWT_SECRET) throw new Error('Set MONGODB_URI and JWT_SECRET');
+const db = (await new MongoClient(MONGODB_URI).connect()).db();
+const col = n => db.collection(n);
+await col('users').createIndex({ email: 1 }, { unique: true });
+
+const sign = p => jwt.sign(p, JWT_SECRET, { expiresIn: '7d' });
+const verify = t => jwt.verify(t, JWT_SECRET);
+const boardToken = (b, role, name = role) => sign({ b, role, name });
+
+
+const app = express();
+app.use(express.json({ limit: '100kb' }));
+const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error' }); });
+const auth = roles => (req, res, next) => {
+  try { req.user = verify((req.headers.authorization || '').replace('Bearer ', '')); }
+  catch { return res.status(401).json({ error: 'Unauthorized' }); }
+  if (roles && (req.user.b !== req.params.id || !roles.includes(req.user.role))) return res.status(403).json({ error: 'Forbidden' });
+  next();
+};
+const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
+
+app.use(express.static('client/dist'));
+const server = http.createServer(app);
+server.listen(PORT, () => console.log('Mirro on http://localhost:' + PORT));

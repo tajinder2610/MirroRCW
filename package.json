@@ -5,6 +5,10 @@
   "scripts": {
     "start": "node --env-file=.env server.js"
   },
-  "dependencies": {},
+  "dependencies": {
+    "express": "^4",
+    "jsonwebtoken": "^9",
+    "mongodb": "^6"
+  },
   "devDependencies": {}
 }
