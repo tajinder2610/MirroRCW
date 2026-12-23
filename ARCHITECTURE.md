@@ -26,6 +26,7 @@ flowchart LR
 | `users` | `email`, `salt`, `hash` | Accounts, passwords hashed with scrypt |
 | `boards` | `_id`, `owner`, `name` | Board registry |
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
+| `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
 
 **Tokens.** Board tokens are signed JWTs with `{b: boardId, role, name}`. The role in the token is checked by the server on every REST call and every WebSocket connection. Account tokens carry `{uid, name}`.
 
@@ -50,7 +51,8 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 ## Persistence
 
 1. Every change on a board is received as a Yjs update. The server collects updates in memory and writes them as one merged document to `updates` about once per second.
-2. Loading a board replays the updates in `_id` order.
+2. When the board is quiet, Hocuspocus calls the store hook. It writes a full snapshot to `snapshots` and deletes every update older than an `ObjectId` taken before encoding. Updates written while the snapshot is being made are kept, and replaying an update twice is harmless in Yjs.
+3. Loading a board applies the snapshot, then the remaining updates in `_id` order.
 
 ## Trade-offs and limitations
 

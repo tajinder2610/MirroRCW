@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import * as Y from 'yjs';
 import { WebSocketServer } from 'ws';
 import { Server } from '@hocuspocus/server';
-import { MongoClient, Binary } from 'mongodb';
+import { MongoClient, ObjectId, Binary } from 'mongodb';
 
 const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
 if (!MONGODB_URI || !JWT_SECRET) throw new Error('Set MONGODB_URI and JWT_SECRET');
@@ -44,6 +44,12 @@ const hp = Server.configure({
   async onChange({ documentName, update }) {
     if (!pending.has(documentName)) pending.set(documentName, []);
     pending.get(documentName).push(update);
+  },
+  async onStoreDocument({ documentName, document }) {
+    const cut = new ObjectId();
+    const data = new Binary(Y.encodeStateAsUpdate(document));
+    await col('snapshots').replaceOne({ _id: documentName }, { data, at: new Date() }, { upsert: true });
+    await col('updates').deleteMany({ doc: documentName, _id: { $lt: cut } });
   },
 });
 
