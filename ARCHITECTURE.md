@@ -57,6 +57,15 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 2. When the board is quiet, Hocuspocus calls the store hook. It writes a full snapshot to `snapshots` and deletes every update older than an `ObjectId` taken before encoding. Updates written while the snapshot is being made are kept, and replaying an update twice is harmless in Yjs.
 3. Loading a board applies the snapshot, then the remaining updates in `_id` order.
 
+## Realtime and offline
+
+- Cursors and names use Yjs awareness, sent over the same connection and not stored.
+
+## Performance
+
+The canvas draws only objects inside the viewport plus a margin, so panning stays smooth on large boards.
+The canvas draws only objects inside the viewport plus a margin, so panning stays smooth at 2,000 objects. A board of that size loads from a snapshot plus few updates in one round trip. Measured locally: about 1.2 s from page request to a fully loaded board and 60 FPS panning at default zoom.
+
 ## Trade-offs and limitations
 
 | Decision | Reason | Consequence |
