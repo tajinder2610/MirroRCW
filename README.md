@@ -13,6 +13,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | Area | What is included |
 |---|---|
 | Auth and permissions | Registration and login, boards, four roles enforced on the server, role-scoped share links |
+| Realtime | Yjs CRDT sync over WebSocket; viewers and commenters get read-only connections |
 
 ## Quick start
 
@@ -36,7 +37,7 @@ All settings live in `.env` (see `.env.example`).
 ## Project layout
 
 ```
-server.js          Express API
+server.js          Express API and Yjs sync server
 ```
 
 ## AI usage log

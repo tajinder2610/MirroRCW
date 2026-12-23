@@ -6,9 +6,12 @@
     "start": "node --env-file=.env server.js"
   },
   "dependencies": {
+    "@hocuspocus/server": "^2",
     "express": "^4",
     "jsonwebtoken": "^9",
-    "mongodb": "^6"
+    "mongodb": "^6",
+    "ws": "^8",
+    "yjs": "^13"
   },
   "devDependencies": {}
 }

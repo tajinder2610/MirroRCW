@@ -2,6 +2,9 @@ import express from 'express';
 import http from 'http';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import * as Y from 'yjs';
+import { WebSocketServer } from 'ws';
+import { Server } from '@hocuspocus/server';
 import { MongoClient } from 'mongodb';
 
 const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
@@ -14,6 +17,15 @@ const sign = p => jwt.sign(p, JWT_SECRET, { expiresIn: '7d' });
 const verify = t => jwt.verify(t, JWT_SECRET);
 const boardToken = (b, role, name = role) => sign({ b, role, name });
 
+const hp = Server.configure({
+  quiet: true,
+  async onAuthenticate({ token, documentName, connection }) {
+    const u = verify(token);
+    if (u.b !== documentName) throw new Error('Forbidden');
+    if (!['owner', 'editor'].includes(u.role)) connection.readOnly = true;
+    return { user: u };
+  },
+});
 
 const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -55,4 +67,9 @@ app.post('/api/boards/:id/share', auth(['owner']), (req, res) => {
 
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
+const wss = new WebSocketServer({ noServer: true });
+server.on('upgrade', (req, sock, head) => {
+  if (!req.url.startsWith('/ws')) return sock.destroy();
+  wss.handleUpgrade(req, sock, head, ws => hp.handleConnection(ws, req, {}));
+});
 server.listen(PORT, () => console.log('Mirro on http://localhost:' + PORT));
