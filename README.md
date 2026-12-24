@@ -38,6 +38,10 @@ All settings live in `.env` (see `.env.example`).
 | `JWT_SECRET` | Yes | Secret used to sign tokens |
 | `ENABLE_EVAL_HOOKS` | For evaluation | Set to `true` to enable `POST /api/eval/session` |
 
+## Test logins
+
+Register two accounts in the app, for example `owner@mirro.test` and `editor@mirro.test`. Create a workspace as the owner, invite the editor by email, then open a board from the workspace.
+
 ## Evaluation endpoints
 
 With `ENABLE_EVAL_HOOKS=true`:

@@ -4,7 +4,7 @@ import * as Y from 'yjs';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow, Transformer } from 'react-konva';
 import { IndexeddbPersistence } from 'y-indexeddb';
-
+import { Home } from './extras.jsx';
 
 const api = async (url, body, token) => {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
@@ -19,8 +19,7 @@ function Login() {
   const go = async path => {
     try {
       const { token } = await api(path, { email, password });
-      const b = await api('/api/boards', {}, token);
-      location.href = link(b.board_id, b.token); location.reload();
+      location.hash = 'home=' + token; location.reload();
     } catch (e) { setError(e.message); }
   };
   return <main><h1>Mirro</h1>
@@ -98,4 +97,4 @@ function Board({ id, token }) {
 }
 
 const q = new URLSearchParams(location.hash.slice(1));
-createRoot(document.getElementById('root')).render(q.get('token') ? <Board id={q.get('board')} token={q.get('token')} /> : <Login />);
+createRoot(document.getElementById('root')).render(q.get('token') ? <Board id={q.get('board')} token={q.get('token')} /> : q.get('home') ? <Home token={q.get('home')} /> : <Login />);
