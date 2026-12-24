@@ -47,7 +47,9 @@ function Board({ id, token }) {
   const tr = React.useRef();
   useEffect(() => { const t = tr.current; if (t) t.nodes(sel.map(i => t.getStage().findOne('#' + i)).filter(Boolean)); }, [sel, objects]);
   if (!s) return null;
+  const by = Object.fromEntries(objects.map(o => [o.id, o]));
   const pick = (e, i) => setSel(e.evt.shiftKey ? [...sel, i] : [i]);
+  const ends = o => { const a = by[o.from], b = by[o.to]; return a && b ? [a.x + a.w / 2 - o.x, a.y + a.h / 2 - o.y, b.x + b.w / 2 - o.x, b.y + b.h / 2 - o.y] : [0, 0, o.w, o.h]; };
   const addMany = list => edit(() => list.forEach(o => s.map.set(crypto.randomUUID(), new Y.Map(Object.entries(o)))));
   const edit = fn => canEdit && s.doc.transact(fn, 'me');
   const patch = (oid, v) => edit(() => Object.entries(v).forEach(([k, x]) => s.map.get(oid)?.set(k, x)));
@@ -66,7 +68,8 @@ function Board({ id, token }) {
     <nav>
       {canEdit && <>{['sticky', 'rect', 'ellipse', 'text', 'frame', 'connector'].map(t => <button key={t} onClick={() => add(t)}>{t}</button>)}
         <button onClick={() => s.undo.undo()}>Undo</button><button onClick={() => s.undo.redo()}>Redo</button>
-        <button disabled={!sel.length} onClick={() => { edit(() => sel.forEach(i => s.map.delete(i))); setSel([]); }}>Delete</button></>}
+        <button disabled={!sel.length} onClick={() => { edit(() => sel.forEach(i => s.map.delete(i))); setSel([]); }}>Delete</button>
+        <button disabled={sel.length !== 2} onClick={() => addMany([{ type: 'connector', from: sel[0], to: sel[1], x: 0, y: 0, w: 0, h: 0, text: '' }])}>Connect</button></>}
       {role === 'owner' && ['editor', 'commenter', 'viewer'].map(r => <button key={r} onClick={() => share(r)}>Share: {r}</button>)}
       <span>{role}, {peers.length} online, {objects.length} objects</span>
     </nav>
@@ -79,7 +82,7 @@ function Board({ id, token }) {
           onTransformEnd={e => { const n = e.target, v = { x: n.x(), y: n.y(), w: Math.max(30, o.w * n.scaleX()), h: Math.max(30, o.h * n.scaleY()) }; n.scale({ x: 1, y: 1 }); patch(o.id, v); }}
           onDragEnd={e => patch(o.id, { x: e.target.x(), y: e.target.y() })}
           onDblClick={() => { if (!canEdit) return; const t = prompt('Text', o.text); if (t !== null) patch(o.id, { text: t }); }}>
-          {o.type === 'connector' ? <Arrow points={[0, 0, o.w, o.h]} stroke="#172033" fill="#172033" hitStrokeWidth={12} />
+          {o.type === 'connector' ? <Arrow points={ends(o)} stroke="#172033" fill="#172033" hitStrokeWidth={12} />
             : o.type === 'ellipse' ? <Ellipse x={o.w / 2} y={o.h / 2} radiusX={o.w / 2} radiusY={o.h / 2} fill="#fff" stroke="#334155" />
             : <Rect width={o.w} height={o.h} fill={o.type === 'sticky' ? '#ffe27a' : o.type === 'text' || o.type === 'frame' ? 'rgba(0,0,0,0)' : '#fff'} stroke={o.type === 'rect' || o.type === 'frame' ? '#334155' : undefined} />}
           <Text text={o.text} width={o.w} padding={10} fontSize={16} />

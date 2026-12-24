@@ -71,3 +71,4 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 | Decision | Reason | Consequence |
 |---|---|---|
 | Same-field conflicts pick one winner | Standard Yjs map behaviour | The losing edit is overwritten, not merged |
+| Connectors join object centres | Keeps rendering simple | No routing around shapes |
