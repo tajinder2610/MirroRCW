@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Y from 'yjs';
 import { HocuspocusProvider } from '@hocuspocus/provider';
-import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow } from 'react-konva';
+import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow, Transformer } from 'react-konva';
 
 
 const api = async (url, body, token) => {
@@ -44,6 +44,8 @@ function Board({ id, token }) {
     setS({ doc, map, provider, undo });
     return () => { provider.destroy(); doc.destroy(); };
   }, []);
+  const tr = React.useRef();
+  useEffect(() => { const t = tr.current; if (t) t.nodes(sel.map(i => t.getStage().findOne('#' + i)).filter(Boolean)); }, [sel, objects]);
   if (!s) return null;
   const pick = (e, i) => setSel(e.evt.shiftKey ? [...sel, i] : [i]);
   const addMany = list => edit(() => list.forEach(o => s.map.set(crypto.randomUUID(), new Y.Map(Object.entries(o)))));
@@ -74,6 +76,7 @@ function Board({ id, token }) {
       onMouseMove={e => s.provider.setAwarenessField('cursor', { ...world(e.target.getStage()), name })}>
       <Layer>
         {objects.filter(o => o.type === 'connector' || visible(o)).map(o => <Group key={o.id} x={o.x} y={o.y} draggable={canEdit} id={o.id} onClick={e => pick(e, o.id)} onTap={e => pick(e, o.id)}
+          onTransformEnd={e => { const n = e.target, v = { x: n.x(), y: n.y(), w: Math.max(30, o.w * n.scaleX()), h: Math.max(30, o.h * n.scaleY()) }; n.scale({ x: 1, y: 1 }); patch(o.id, v); }}
           onDragEnd={e => patch(o.id, { x: e.target.x(), y: e.target.y() })}
           onDblClick={() => { if (!canEdit) return; const t = prompt('Text', o.text); if (t !== null) patch(o.id, { text: t }); }}>
           {o.type === 'connector' ? <Arrow points={[0, 0, o.w, o.h]} stroke="#172033" fill="#172033" hitStrokeWidth={12} />
@@ -83,6 +86,7 @@ function Board({ id, token }) {
           {sel.includes(o.id) && <Rect width={o.w} height={o.h} stroke="#2563eb" dash={[6, 4]} listening={false} />}
         </Group>)}
         {peers.filter(p => p.cursor && p.clientId !== s.doc.clientID).map(p => <Text key={p.clientId} x={p.cursor.x} y={p.cursor.y} text={'▲ ' + p.cursor.name} fill="#2563eb" listening={false} />)}
+        {canEdit && <Transformer ref={tr} rotateEnabled={false} />}
       </Layer>
     </Stage>
     </>;

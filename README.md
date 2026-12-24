@@ -13,7 +13,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | Area | What is included |
 |---|---|
 | Auth and permissions | Registration and login, boards, four roles enforced on the server, role-scoped share links |
-| Canvas | Infinite pan and zoom, sticky notes, rectangles, ellipses, text, frames, select, move, per-user undo and redo |
+| Canvas | Infinite pan and zoom, sticky notes, rectangles, ellipses, text, frames, select, move, resize, per-user undo and redo |
 | Realtime | Yjs CRDT sync, live cursors with names |
 | History | Incremental updates compacted into snapshots |
 
