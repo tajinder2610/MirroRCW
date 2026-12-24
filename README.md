@@ -16,6 +16,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | Canvas | Infinite pan and zoom, sticky notes, rectangles, ellipses, text, frames, connectors attached to shapes, select, move, resize, per-user undo and redo |
 | Realtime | Yjs CRDT sync, live cursors with names, offline edits stored in the browser and merged on reconnect |
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
+| Comments | Threads on objects, `@mentions`, unread-mention notices |
 
 ## Quick start
 

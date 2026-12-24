@@ -31,6 +31,7 @@ flowchart LR
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
 | `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
 | `versions` | `board`, `objects`, `at` | Restorable history |
+| `comments` | `board`, `oid`, `parent`, `text`, `by`, `mentions` | Threads and mentions |
 
 **Board document (Yjs).** One `Y.Map` named `objects` maps an object id to a nested `Y.Map` of fields: `type`, `x`, `y`, `w`, `h`, `text`, plus `from` and `to` for connectors.
 
@@ -42,6 +43,7 @@ flowchart LR
 |---|---|---|---|---|
 | Read board | Yes | Yes | Yes | Yes |
 | Edit objects | Yes | Yes | No | No |
+| Comment | Yes | Yes | Yes | No |
 | Save and restore versions, run AI | Yes | Yes | No | No |
 | Create share links | Yes | No | No | No |
 

@@ -34,6 +34,16 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
     res.json({ token: boardToken(b._id, m.role, req.user.name) });
   }));
 
+  // Comments, threads, mentions
+  app.get('/api/boards/:id/comments', auth(all), wrap(async (req, res) => res.json(await col('comments').find({ board: req.params.id }).sort({ _id: 1 }).toArray())));
+  const comment = (board, oid, text, by, parent) => col('comments').insertOne({ board, oid, parent, text, by, mentions: [...text.matchAll(/@([\w.+-]+(?:@[\w.-]+)?)/g)].map(m => m[1]) });
+  app.post('/api/boards/:id/comments', auth(['owner', 'editor', 'commenter']), wrap(async (req, res) => {
+    const { oid, text, parent } = req.body;
+    if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'Empty comment' });
+    await comment(req.params.id, String(oid), text.slice(0, 2000), req.user.name, parent ? String(parent) : null);
+    res.json({});
+  }));
+
   // Version history
   const snapshot = async board => withDoc(board, m => m.toJSON()).then(objects => col('versions').insertOne({ board, objects, at: new Date() }));
   const replace = (m, objects) => { for (const k of [...m.keys()]) m.delete(k); for (const [k, o] of Object.entries(objects)) m.set(k, new Y.Map(Object.entries(o))); };
