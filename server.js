@@ -50,6 +50,8 @@ const hp = Server.configure({
     const cut = new ObjectId();
     const data = new Binary(Y.encodeStateAsUpdate(document));
     await col('snapshots').replaceOne({ _id: documentName }, { data, at: new Date() }, { upsert: true });
+    const last = await col('versions').findOne({ board: documentName }, { sort: { at: -1 } });
+    if (!last || Date.now() - last.at > 300000) await col('versions').insertOne({ board: documentName, objects: document.getMap('objects').toJSON(), at: new Date() });
     await col('updates').deleteMany({ doc: documentName, _id: { $lt: cut } });
   },
 });

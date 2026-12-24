@@ -30,6 +30,7 @@ flowchart LR
 | `boards` | `_id`, `owner` or `ws`, `name` | Board registry |
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
 | `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
+| `versions` | `board`, `objects`, `at` | Restorable history |
 
 **Board document (Yjs).** One `Y.Map` named `objects` maps an object id to a nested `Y.Map` of fields: `type`, `x`, `y`, `w`, `h`, `text`, plus `from` and `to` for connectors.
 
@@ -41,6 +42,7 @@ flowchart LR
 |---|---|---|---|---|
 | Read board | Yes | Yes | Yes | Yes |
 | Edit objects | Yes | Yes | No | No |
+| Save and restore versions, run AI | Yes | Yes | No | No |
 | Create share links | Yes | No | No | No |
 
 On WebSocket connections, anyone who is not an owner or editor gets a read-only connection, so the server drops their edits.
@@ -58,6 +60,8 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 1. Every change on a board is received as a Yjs update. The server collects updates in memory and writes them as one merged document to `updates` about once per second.
 2. When the board is quiet, Hocuspocus calls the store hook. It writes a full snapshot to `snapshots` and deletes every update older than an `ObjectId` taken before encoding. Updates written while the snapshot is being made are kept, and replaying an update twice is harmless in Yjs.
 3. Loading a board applies the snapshot, then the remaining updates in `_id` order.
+4. During the store hook, a `versions` entry is added if the newest one is over five minutes old. Users can also save versions manually.
+5. Restoring a version replaces the objects map inside the live document with the saved objects, so it is a normal edit that every client receives. A safety copy of the current state is saved first.
 
 ## Realtime and offline
 
@@ -74,4 +78,5 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 | Decision | Reason | Consequence |
 |---|---|---|
 | Same-field conflicts pick one winner | Standard Yjs map behaviour | The losing edit is overwritten, not merged |
+| Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
 | Connectors join object centres | Keeps rendering simple | No routing around shapes |

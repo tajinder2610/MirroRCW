@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import * as Y from 'yjs';
 import { ObjectId, Binary } from 'mongodb';
 
 export default function features({ app, col, auth, wrap, withDoc, boardToken }) {
@@ -31,6 +32,19 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
     const m = b?.ws && await member(b.ws, req);
     if (!m) return res.status(403).json({ error: 'Forbidden' });
     res.json({ token: boardToken(b._id, m.role, req.user.name) });
+  }));
+
+  // Version history
+  const snapshot = async board => withDoc(board, m => m.toJSON()).then(objects => col('versions').insertOne({ board, objects, at: new Date() }));
+  const replace = (m, objects) => { for (const k of [...m.keys()]) m.delete(k); for (const [k, o] of Object.entries(objects)) m.set(k, new Y.Map(Object.entries(o))); };
+  app.get('/api/boards/:id/versions', auth(all), wrap(async (req, res) => res.json(await col('versions').find({ board: req.params.id }, { projection: { at: 1 } }).sort({ _id: -1 }).limit(20).toArray())));
+  app.post('/api/boards/:id/versions', auth(edit), wrap(async (req, res) => { await snapshot(req.params.id); res.json({}); }));
+  app.post('/api/boards/:id/versions/:v/restore', auth(edit), wrap(async (req, res) => {
+    const v = ObjectId.isValid(req.params.v) && await col('versions').findOne({ _id: new ObjectId(req.params.v), board: req.params.id });
+    if (!v) return res.status(404).json({ error: 'Not found' });
+    await snapshot(req.params.id);
+    await withDoc(req.params.id, m => replace(m, v.objects));
+    res.json({});
   }));
 
 }
