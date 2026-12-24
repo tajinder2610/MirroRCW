@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import * as Y from 'yjs';
 import { WebSocketServer } from 'ws';
 import { Server } from '@hocuspocus/server';
+import features from './features.js';
 import { MongoClient, ObjectId, Binary } from 'mongodb';
 
 const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
@@ -132,6 +133,7 @@ app.patch('/api/boards/:id/objects/:oid', auth(['owner', 'editor']), wrap(async 
   res.status(found ? 200 : 404).json(found ? { id: req.params.oid } : { error: 'Not found' });
 }));
 
+features({ app, col, auth, wrap, withDoc, boardToken });
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });

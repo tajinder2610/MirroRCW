@@ -15,7 +15,7 @@ flowchart LR
 | Component | Responsibility |
 |---|---|
 | Web client | Canvas rendering, local undo, presence, offline cache, tools panel |
-| API | Registration, login, boards, roles and share links |
+| API | Registration, login, workspaces, boards, roles, share links, evaluation hooks, versions and comments |
 | Sync server | Hocuspocus WebSocket server holding the Yjs document per board, role enforcement, persistence |
 | Persistence | MongoDB: snapshots plus incremental updates |
 
@@ -26,13 +26,14 @@ flowchart LR
 | Collection | Fields | Purpose |
 |---|---|---|
 | `users` | `email`, `salt`, `hash` | Accounts, passwords hashed with scrypt |
-| `boards` | `_id`, `owner`, `name` | Board registry |
+| `workspaces` | `name`, `members[{email, role}]` | Membership and workspace role |
+| `boards` | `_id`, `owner` or `ws`, `name` | Board registry |
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
 | `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
 
 **Board document (Yjs).** One `Y.Map` named `objects` maps an object id to a nested `Y.Map` of fields: `type`, `x`, `y`, `w`, `h`, `text`, plus `from` and `to` for connectors.
 
-**Tokens.** Board tokens are signed JWTs with `{b: boardId, role, name}`. The role in the token is checked by the server on every REST call and every WebSocket connection. Account tokens carry `{uid, name}`.
+**Tokens.** Board tokens are signed JWTs with `{b: boardId, role, name}`. The role in the token is checked by the server on every REST call and every WebSocket connection. Account tokens carry `{uid, name}` and open boards through workspace membership.
 
 ## Permissions
 
