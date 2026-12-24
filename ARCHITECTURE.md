@@ -8,6 +8,7 @@ Mirro is an Express API with an embedded Yjs sync server, backed by MongoDB.
 flowchart LR
   C["React and Konva canvas"] <-->|"Yjs updates over WebSocket /ws"| S["API and sync server: Express and Hocuspocus"]
   C -->|"REST /api"| S
+  C --- L[("IndexedDB")]
   S --> M[("MongoDB")]
 ```
 
@@ -60,6 +61,7 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 ## Realtime and offline
 
 - Cursors and names use Yjs awareness, sent over the same connection and not stored.
+- Each browser keeps a copy of the document in IndexedDB. Edits made offline are stored locally and merged on reconnect. They survive closing the tab.
 
 ## Performance
 

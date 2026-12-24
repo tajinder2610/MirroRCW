@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import * as Y from 'yjs';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow, Transformer } from 'react-konva';
+import { IndexeddbPersistence } from 'y-indexeddb';
 
 
 const api = async (url, body, token) => {
@@ -39,10 +40,11 @@ function Board({ id, token }) {
     const doc = new Y.Doc(), map = doc.getMap('objects');
     const provider = new HocuspocusProvider({ url: location.origin.replace('http', 'ws') + '/ws', name: id, document: doc, token,
       onAwarenessChange: ({ states }) => setPeers(states) });
+    const local = new IndexeddbPersistence(id, doc);
     const undo = new Y.UndoManager(map, { trackedOrigins: new Set(['me']) });
     map.observeDeep(() => setObjects([...map].map(([k, o]) => ({ id: k, ...o.toJSON() }))));
     setS({ doc, map, provider, undo });
-    return () => { provider.destroy(); doc.destroy(); };
+    return () => { provider.destroy(); local.destroy(); doc.destroy(); };
   }, []);
   const tr = React.useRef();
   useEffect(() => { const t = tr.current; if (t) t.nodes(sel.map(i => t.getStage().findOne('#' + i)).filter(Boolean)); }, [sel, objects]);
