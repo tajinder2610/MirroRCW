@@ -21,6 +21,7 @@ export default function makeRun({ col, withDoc, comment }) {
       const ask = {
         cluster: `Group these sticky notes into themes. Return {"themes":[{"label":"","ids":[]}]}. Notes: ${context}`,
         diagram: `Draw: ${input}. Return {"nodes":[{"key":"","label":""}],"edges":[{"from":"key","to":"key"}]}`,
+        summary: `Summarise this board with action items. Return {"summary":"","actions":[""]}. Board: ${context}`,
       }[kind];
       const out = await gemini(ask);
       await status('applying');
@@ -37,6 +38,7 @@ export default function makeRun({ col, withDoc, comment }) {
             const map = Object.fromEntries(out.nodes.map((n, i) => [n.key, add({ type: 'rect', x: (i % 4) * 240, y: base + Math.floor(i / 4) * 200, text: n.label })]));
             out.edges.forEach(e => add({ type: 'connector', x: 0, y: 0, from: map[e.from], to: map[e.to] }));
           }
+          if (kind === 'summary') add({ type: 'sticky', x: 0, y: base, w: 420, h: 320, text: out.summary + '\n\nActions:\n- ' + out.actions.join('\n- ') });
         });
         await col('jobs').updateOne({ _id: id }, { $set: { before, created } });
       }

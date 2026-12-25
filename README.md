@@ -17,7 +17,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | Realtime | Yjs CRDT sync, live cursors with names, offline edits stored in the browser and merged on reconnect |
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
 | Comments | Threads on objects, `@mentions`, unread-mention notices |
-| AI facilitator | Cluster selected stickies and turn text into diagrams, run asynchronously |
+| AI facilitator | Cluster stickies, turn text into diagrams and summarise the board, run asynchronously |
 
 ## Quick start
 

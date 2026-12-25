@@ -69,7 +69,7 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
   app.post('/api/boards/:id/ai', auth(edit), wrap(async (req, res) => {
     const { kind, input, ids } = req.body;
     if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Set GEMINI_API_KEY' });
-    if (!['cluster', 'diagram'].includes(kind)) return res.status(400).json({ error: 'Bad kind' });
+    if (!['cluster', 'diagram', 'summary'].includes(kind)) return res.status(400).json({ error: 'Bad kind' });
     const id = crypto.randomUUID();
     await col('jobs').insertOne({ _id: id, board: req.params.id, kind, input: String(input || '').slice(0, 500), ids: Array.isArray(ids) ? ids : [], status: 'queued', at: new Date() });
     if (queue) await queue.add('ai', { id }); else run(id);
