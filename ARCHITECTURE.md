@@ -99,6 +99,7 @@ sequenceDiagram
 
 - **Async with progress.** The job moves through `queued`, `thinking`, `applying` and `done`. The panel polls once per second.
 - **Result lands as a normal CRDT edit.** Created shapes, connectors, frames and moved notes are written into the same Yjs document, so everyone sees them.
+- **Resilience.** Gemini responses of 429 or 5xx are retried with increasing delays, using a fallback model for the final attempts if configured.
 - **Critique** writes comments instead of objects, and clustering moves only the selected notes.
 
 ## Performance

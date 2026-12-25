@@ -3,12 +3,22 @@ import * as Y from 'yjs';
 
 export default function makeRun({ col, withDoc, comment }) {
   // AI facilitator
-  async function gemini(prompt) {
-    const r = await fetch(`${process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/models'}/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
-    if (!r.ok) throw new Error('Gemini error ' + r.status);
-    return JSON.parse((await r.json()).candidates[0].content.parts[0].text);
+    async function gemini(prompt) {
+    const models = [process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', process.env.GEMINI_FALLBACK_MODEL].filter(Boolean);
+    let status = 0;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const model = attempt >= 3 && models[1] ? models[1] : models[0];
+      try {
+        const r = await fetch(`${process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/models'}/${model}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
+        if (r.ok) return JSON.parse((await r.json()).candidates[0].content.parts[0].text);
+        status = r.status;
+        if (![429, 500, 502, 503, 504].includes(status)) break;
+      } catch (e) { status = 0; }
+      await new Promise(r => setTimeout(r, 1500 * 2 ** attempt));
+    }
+    throw new Error(status === 503 || status === 429 ? 'Gemini is busy, try again shortly' : 'Gemini error ' + status);
   }
   async function run(id) {
     const job = await col('jobs').findOne({ _id: id });

@@ -41,6 +41,7 @@ All settings live in `.env` (see `.env.example`).
 | `ENABLE_EVAL_HOOKS` | For evaluation | Set to `true` to enable `POST /api/eval/session` |
 | `GEMINI_API_KEY` | For AI | Google AI Studio API key |
 | `GEMINI_MODEL` | No | Text model name, default `gemini-3.5-flash-lite` |
+| `GEMINI_FALLBACK_MODEL` | No | Used for the last retries if the main model is busy |
 | `REDIS_URL` | No | Enables the BullMQ queue and multi-instance sync |
 
 Without `REDIS_URL`, AI jobs still run asynchronously inside the web process.
