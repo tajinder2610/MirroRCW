@@ -76,6 +76,7 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
     res.json({ job: id });
   }));
   app.get('/api/boards/:id/ai-latest', auth(all), wrap(async (req, res) => res.json(await col('jobs').findOne({ board: req.params.id, status: 'done', created: { $exists: true } }, { sort: { at: -1 } }) || {})));
+  app.post('/api/boards/:id/name', auth(all), (req, res) => res.json({ token: boardToken(req.params.id, req.user.role, String(req.body.name).slice(0, 40)) }));
   app.get('/api/boards/:id/ai/:job', auth(all), wrap(async (req, res) => res.json(await col('jobs').findOne({ _id: req.params.job, board: req.params.id }) || {})));
   app.post('/api/boards/:id/ai/:job/undo', auth(edit), wrap(async (req, res) => {
     const j = await col('jobs').findOne({ _id: req.params.job, board: req.params.id, status: 'done' });

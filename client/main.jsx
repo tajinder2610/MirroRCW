@@ -72,6 +72,7 @@ function Board({ id, token }) {
         <button disabled={!sel.length} onClick={() => { edit(() => sel.forEach(i => s.map.delete(i))); setSel([]); }}>Delete</button>
         <button disabled={sel.length !== 2} onClick={() => addMany([{ type: 'connector', from: sel[0], to: sel[1], x: 0, y: 0, w: 0, h: 0, text: '' }])}>Connect</button></>}
       {role === 'owner' && ['editor', 'commenter', 'viewer'].map(r => <button key={r} onClick={() => share(r)}>Share: {r}</button>)}
+      <button onClick={async () => { const n = prompt('Your name', name); if (n) { location.hash = `board=${id}&token=${(await api(`/api/boards/${id}/name`, { name: n }, token)).token}`; location.reload(); } }}>{name}</button>
       <span>{role}, {peers.length} online, {objects.length} objects</span>
     </nav>
     <Stage width={innerWidth} height={innerHeight} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale} draggable onWheel={zoom}
