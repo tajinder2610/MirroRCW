@@ -51,7 +51,14 @@ Without `REDIS_URL`, AI jobs still run asynchronously inside the web process.
 
 ## Test logins
 
-Register two accounts in the app, for example `owner@mirro.test` and `editor@mirro.test`. Create a workspace as the owner, invite the editor by email, then open a board from the workspace.
+Run `npm run seed` (set `BASE` to target a deployment). It creates:
+
+| Email | Password |
+|---|---|
+| `owner@mirro.test` | `mirro-demo-123` |
+| `editor@mirro.test` | `mirro-demo-123` |
+
+Create a workspace as the owner, invite the editor by email, then open a board from the workspace.
 
 ## Evaluation endpoints
 
@@ -70,6 +77,19 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 
 These endpoints write through the same Yjs document as the canvas, so open browsers update live. Viewers and commenters receive `403` on writes.
 
+## Testing
+
+`npm test` runs `e2e.js` against a running server (`BASE` selects the target, `BASE2` a second instance). It checks:
+
+- roles over REST and over the websocket
+- 10 concurrent editors with no lost edits
+- offline edits merging after reconnect
+- version restore reaching connected clients
+- comments and mentions
+- a 2,000-object board syncing
+
+With `AI=1` it also runs all four AI actions and their undo. `mock.js` is a local stand-in for Gemini (`GEMINI_URL=http://localhost:4010`), so these checks need no API key.
+
 ## Project layout
 
 ```
@@ -78,6 +98,7 @@ features.js        Workspaces, comments, versions, AI routes
 ai.js              Gemini client and AI job logic
 worker.js          Optional standalone AI worker
 client/            React canvas (main.jsx, extras.jsx)
+e2e.js, mock.js    End-to-end tests and mock Gemini
 ```
 
 ## AI usage log

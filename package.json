@@ -5,7 +5,9 @@
   "scripts": {
     "build": "vite build client",
     "start": "node --env-file=.env server.js",
-    "worker": "node --env-file=.env worker.js"
+    "test": "node e2e.js",
+    "worker": "node --env-file=.env worker.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "@hocuspocus/extension-redis": "^2.15.3",
