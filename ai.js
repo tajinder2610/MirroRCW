@@ -20,6 +20,7 @@ export default function makeRun({ col, withDoc, comment }) {
       const context = JSON.stringify(Object.entries(objects).filter(([k]) => !ids.length || ids.includes(k)).map(([k, o]) => ({ id: k, type: o.type, text: o.text })));
       const ask = {
         cluster: `Group these sticky notes into themes. Return {"themes":[{"label":"","ids":[]}]}. Notes: ${context}`,
+        diagram: `Draw: ${input}. Return {"nodes":[{"key":"","label":""}],"edges":[{"from":"key","to":"key"}]}`,
       }[kind];
       const out = await gemini(ask);
       await status('applying');
@@ -32,6 +33,10 @@ export default function makeRun({ col, withDoc, comment }) {
             add({ type: 'frame', x: i * 200, y: base, w: 180, h: 50 + t.ids.length * 130, text: t.label });
             t.ids.filter(k => m.has(k)).forEach((k, j) => { const o = m.get(k); before[k] = { x: o.get('x'), y: o.get('y') }; o.set('x', i * 200 + 10); o.set('y', base + 40 + j * 130); });
           });
+          if (kind === 'diagram') {
+            const map = Object.fromEntries(out.nodes.map((n, i) => [n.key, add({ type: 'rect', x: (i % 4) * 240, y: base + Math.floor(i / 4) * 200, text: n.label })]));
+            out.edges.forEach(e => add({ type: 'connector', x: 0, y: 0, from: map[e.from], to: map[e.to] }));
+          }
         });
         await col('jobs').updateOne({ _id: id }, { $set: { before, created } });
       }
