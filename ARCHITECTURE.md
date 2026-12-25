@@ -115,6 +115,8 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 | API, sync and worker share one process by default | Render has no free background workers | A separate worker is supported but not used on free hosting |
 | Same-field conflicts pick one winner | Standard Yjs map behaviour | The losing edit is overwritten, not merged |
 | AI undo is one button for the latest job | Simple and predictable for all users | Undo restores recorded positions even if notes moved since |
+| Comments and AI status are polled | Simpler than another channel | Notices can take a few seconds |
+| Notifications appear while the board is open | No email service | No email or push alerts |
 | Share-link users choose any display name | Links carry no identity | Mentions of such names are not verified accounts |
 | Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
 | Connectors join object centres | Keeps rendering simple | No routing around shapes |

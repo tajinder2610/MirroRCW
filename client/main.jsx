@@ -4,7 +4,7 @@ import * as Y from 'yjs';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow, Transformer } from 'react-konva';
 import { IndexeddbPersistence } from 'y-indexeddb';
-import { Home } from './extras.jsx';
+import { Home, Tools } from './extras.jsx';
 
 const api = async (url, body, token) => {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
@@ -34,6 +34,7 @@ function Board({ id, token }) {
   const { role, name } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
   const canEdit = role === 'owner' || role === 'editor';
   const [s, setS] = useState(null), [objects, setObjects] = useState([]), [peers, setPeers] = useState([]), [sel, setSel] = useState([]);
+  const [marked, setMarked] = useState([]);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   useEffect(() => {
     const doc = new Y.Doc(), map = doc.getMap('objects');
@@ -88,13 +89,14 @@ function Board({ id, token }) {
             : o.type === 'ellipse' ? <Ellipse x={o.w / 2} y={o.h / 2} radiusX={o.w / 2} radiusY={o.h / 2} fill="#fff" stroke="#334155" />
             : <Rect width={o.w} height={o.h} fill={o.type === 'sticky' ? '#ffe27a' : o.type === 'text' || o.type === 'frame' ? 'rgba(0,0,0,0)' : '#fff'} stroke={o.type === 'rect' || o.type === 'frame' ? '#334155' : undefined} />}
           <Text text={o.text} width={o.w} padding={10} fontSize={16} />
+          {marked.includes(o.id) && <Text text="💬" x={o.w - 22} y={4} fontSize={16} />}
           {sel.includes(o.id) && <Rect width={o.w} height={o.h} stroke="#2563eb" dash={[6, 4]} listening={false} />}
         </Group>)}
         {peers.filter(p => p.cursor && p.clientId !== s.doc.clientID).map(p => <Text key={p.clientId} x={p.cursor.x} y={p.cursor.y} text={'▲ ' + p.cursor.name} fill="#2563eb" listening={false} />)}
         {canEdit && <Transformer ref={tr} rotateEnabled={false} />}
       </Layer>
     </Stage>
-    </>;
+    <Tools id={id} token={token} canEdit={canEdit} role={role} name={name} sel={sel} objects={objects} addMany={addMany} onMarked={setMarked} center={{ x: (innerWidth / 2 - view.x) / view.scale - 80, y: (innerHeight / 2 - view.y) / view.scale - 60 }} /></>;
 }
 
 const q = new URLSearchParams(location.hash.slice(1));
