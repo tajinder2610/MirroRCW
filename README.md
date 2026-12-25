@@ -2,11 +2,8 @@
 
 Mirro is a realtime collaborative whiteboard with an AI facilitator. Teams edit an infinite canvas together without conflicts, keep working offline, and ask an AI to cluster sticky notes, turn text into diagrams and summarise the board.
 
+**Live demo:** `<add your Render URL here after deploying>`
 **Stack:** React, Konva, Express, Yjs and Hocuspocus, MongoDB, BullMQ and Redis (optional), Google Gemini.
-
-## Status
-
-Work in progress. Features are added one commit at a time and listed below as they land.
 
 ## Features
 
@@ -89,6 +86,30 @@ These endpoints write through the same Yjs document as the canvas, so open brows
 - a 2,000-object board syncing
 
 With `AI=1` it also runs all four AI actions and their undo. `mock.js` is a local stand-in for Gemini (`GEMINI_URL=http://localhost:4010`), so these checks need no API key.
+
+## Feature status
+
+| Requirement | Status |
+|---|---|
+| M1 Auth, workspaces, roles, share links | Implemented; roles covered by automated tests |
+| M2 Canvas | Implemented |
+| M3 Realtime, cursors, offline and reconnect | Implemented; 10-editor and offline tests automated |
+| M4 Snapshots, version history, 2,000 objects | Implemented; restore automated, load and pan measured locally |
+| M5 Comments, mentions, notifications | Implemented; mentions automated, notices appear while the board is open |
+| M6 AI facilitator | Implemented; automated with a mock Gemini |
+| G1 Export and templates | Implemented |
+| G2 Smooth panning at 2,000 objects | Implemented with viewport culling |
+| Bonus: voice, critique, two instances | Implemented; two-instance sync automated, voice needs Chrome |
+
+Known limitations are listed in `ARCHITECTURE.md`.
+
+## Deployment (Render)
+
+1. Create a Web Service from this repository on the free plan.
+2. Build command `npm install && npm run build`, start command `node server.js`.
+3. Add the environment variables above (`ENABLE_EVAL_HOOKS=true` for evaluation).
+4. Optional: add a Render Key Value instance and set `REDIS_URL` to its internal URL.
+5. Free instances sleep when idle, so add an uptime monitor pinging the URL every 5 minutes.
 
 ## Project layout
 

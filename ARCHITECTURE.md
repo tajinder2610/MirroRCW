@@ -116,8 +116,11 @@ sequenceDiagram
 
 ## Performance
 
-The canvas draws only objects inside the viewport plus a margin, so panning stays smooth on large boards.
 The canvas draws only objects inside the viewport plus a margin, so panning stays smooth at 2,000 objects. A board of that size loads from a snapshot plus few updates in one round trip. Measured locally: about 1.2 s from page request to a fully loaded board and 60 FPS panning at default zoom.
+
+## Deployment
+
+The free hosting setup is a single Render web service serving the built client, REST API and WebSocket, with MongoDB Atlas for storage. Everything also runs as separate processes with Redis: `npm start` plus `npm run worker` with `EXTERNAL_WORKER=1`, and several `server.js` instances on different ports.
 
 ## Trade-offs and limitations
 
@@ -131,3 +134,4 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 | Share-link users choose any display name | Links carry no identity | Mentions of such names are not verified accounts |
 | Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
 | Connectors join object centres | Keeps rendering simple | No routing around shapes |
+| Free-tier hosting | Cost | Cold starts after idle time, small CPU and memory |
