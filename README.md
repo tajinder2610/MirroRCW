@@ -18,7 +18,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
 | Comments | Threads on objects, `@mentions`, unread-mention notices |
 | AI facilitator | Cluster selected stickies, text to diagram, board summary with action items, critique; asynchronous with progress, result synced to all, undoable by any editor |
-| Extras | PNG, SVG and PDF export |
+| Extras | PNG, SVG and PDF export, retro and user-journey templates, voice to sticky note |
 
 ## Quick start
 

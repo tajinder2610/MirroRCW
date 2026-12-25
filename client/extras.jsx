@@ -52,6 +52,7 @@ function exportBoard(objects, kind) {
 }
 
 export function Tools({ id, token, canEdit, role, name, sel, objects, addMany, onMarked, center }) {
+  const [listening, setListening] = useState(false);
   const [latest, setLatest] = useState({}), [seen, setSeen] = useState(() => Number(localStorage.getItem('seen' + id) || 0));
   const [comments, setComments] = useState([]), [versions, setVersions] = useState(null), [job, setJob] = useState(null);
   const base = `/api/boards/${id}`;
@@ -63,12 +64,35 @@ export function Tools({ id, token, canEdit, role, name, sel, objects, addMany, o
     return () => clearTimeout(t);
   }, [job]);
   const ai = async (kind, input) => { const r = await call(base + '/ai', token, { kind, input, ids: kind === 'cluster' ? sel : [] }); setJob({ _id: r.job, status: 'queued' }); };
+  const template = names => addMany(names.map((text, i) => ({ type: 'frame', text, x: i * 340, y: 0, w: 320, h: 420 })));
+  const voice = () => {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!R) return alert('Voice needs Chrome');
+    if (listening) return;
+    const r = new R();
+    let text = '';
+    r.continuous = false;
+    r.interimResults = false;
+    r.lang = navigator.language || 'en-US';
+    r.onstart = () => setListening(true);
+    r.onerror = e => alert('Voice error: ' + e.error);
+    r.onresult = e => { text = Array.from(e.results).map(x => x[0].transcript).join(' ').trim(); };
+    r.onend = () => {
+      setListening(false);
+      const t = text; text = '';
+      if (t) addMany([{ type: 'sticky', text: t, x: center.x, y: center.y, w: 160, h: 120 }]);
+    };
+    r.start();
+  };
   const unread = comments.filter(c => c.mentions.includes(name)).slice(seen);
   return <aside style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 2, width: 280, maxHeight: '60vh', overflow: 'auto', background: '#fff', padding: 8, border: '1px solid #cbd5e1', borderRadius: 8 }}>
     {canEdit && <>
       <button disabled={!sel.length} onClick={() => ai('cluster')}>Cluster</button>
       <button onClick={() => { const q = prompt('Draw what?'); q && ai('diagram', q); }}>Diagram</button>
       <button onClick={() => ai('summary')}>Summary</button><button onClick={() => ai('critique')}>Critique</button>
+      <button onClick={() => template(['Went well', 'To improve', 'Actions'])}>Retro</button>
+      <button onClick={() => template(['Discover', 'Sign up', 'Use', 'Return'])}>Journey</button>
+      <button onClick={voice}>{listening ? 'Listening...' : 'Voice note'}</button>
       <button onClick={() => call(base + '/versions', token, {}).then(() => alert('Saved'))}>Save version</button></>}
     {job && <p>AI: {job.status} {job.error} </p>}
     {canEdit && latest._id && <button onClick={() => call(`${base}/ai/${latest._id}/undo`, token, {}).then(() => { setLatest({}); setJob(null); })}>Undo last AI change ({latest.kind})</button>}
