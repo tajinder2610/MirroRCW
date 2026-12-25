@@ -1,6 +1,8 @@
+import makeRun from './ai.js';
 import crypto from 'crypto';
 import * as Y from 'yjs';
 import { ObjectId, Binary } from 'mongodb';
+import { Queue, Worker } from 'bullmq';
 
 export default function features({ app, col, auth, wrap, withDoc, boardToken }) {
   const all = ['owner', 'editor', 'commenter', 'viewer'], edit = ['owner', 'editor'];
@@ -57,4 +59,21 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
     res.json({});
   }));
 
+  const run = makeRun({ col, withDoc, comment });
+  let queue;
+  if (process.env.REDIS_URL) {
+    const connection = { url: process.env.REDIS_URL, maxRetriesPerRequest: null };
+    queue = new Queue('ai', { connection });
+    if (!process.env.EXTERNAL_WORKER) new Worker('ai', j => run(j.data.id), { connection });
+  }
+  app.post('/api/boards/:id/ai', auth(edit), wrap(async (req, res) => {
+    const { kind, input, ids } = req.body;
+    if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Set GEMINI_API_KEY' });
+    if (!['cluster'].includes(kind)) return res.status(400).json({ error: 'Bad kind' });
+    const id = crypto.randomUUID();
+    await col('jobs').insertOne({ _id: id, board: req.params.id, kind, input: String(input || '').slice(0, 500), ids: Array.isArray(ids) ? ids : [], status: 'queued', at: new Date() });
+    if (queue) await queue.add('ai', { id }); else run(id);
+    res.json({ job: id });
+  }));
+  app.get('/api/boards/:id/ai/:job', auth(all), wrap(async (req, res) => res.json(await col('jobs').findOne({ _id: req.params.job, board: req.params.id }) || {})));
 }

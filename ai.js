@@ -1,0 +1,42 @@
+import crypto from 'crypto';
+import * as Y from 'yjs';
+
+export default function makeRun({ col, withDoc, comment }) {
+  // AI facilitator
+  async function gemini(prompt) {
+    const r = await fetch(`${process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/models'}/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
+    if (!r.ok) throw new Error('Gemini error ' + r.status);
+    return JSON.parse((await r.json()).candidates[0].content.parts[0].text);
+  }
+  async function run(id) {
+    const job = await col('jobs').findOne({ _id: id });
+    const status = (s, extra) => col('jobs').updateOne({ _id: id }, { $set: { status: s, ...extra } });
+    try {
+      await status('thinking');
+      const { board, kind, input, ids = [] } = job;
+      const objects = await withDoc(board, m => m.toJSON());
+      const context = JSON.stringify(Object.entries(objects).filter(([k]) => !ids.length || ids.includes(k)).map(([k, o]) => ({ id: k, type: o.type, text: o.text })));
+      const ask = {
+        cluster: `Group these sticky notes into themes. Return {"themes":[{"label":"","ids":[]}]}. Notes: ${context}`,
+      }[kind];
+      const out = await gemini(ask);
+      await status('applying');
+      {
+        const before = {}, created = [];
+        await withDoc(board, m => {
+          const add = o => { const k = crypto.randomUUID(); m.set(k, new Y.Map(Object.entries({ w: 160, h: 120, text: '', ...o }))); created.push(k); return k; };
+          const base = Math.max(0, ...[...m.values()].map(o => o.get('y') + o.get('h'))) + 80;
+          if (kind === 'cluster') out.themes.forEach((t, i) => {
+            add({ type: 'frame', x: i * 200, y: base, w: 180, h: 50 + t.ids.length * 130, text: t.label });
+            t.ids.filter(k => m.has(k)).forEach((k, j) => { const o = m.get(k); before[k] = { x: o.get('x'), y: o.get('y') }; o.set('x', i * 200 + 10); o.set('y', base + 40 + j * 130); });
+          });
+        });
+        await col('jobs').updateOne({ _id: id }, { $set: { before, created } });
+      }
+      await status('done');
+    } catch (e) { console.error(e); await status('failed', { error: e.message }); }
+  }
+  return run;
+}

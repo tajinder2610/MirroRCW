@@ -10,14 +10,18 @@ flowchart LR
   C -->|"REST /api"| S
   C --- L[("IndexedDB")]
   S --> M[("MongoDB")]
+  S -->|"jobs: BullMQ queue when Redis is set"| W["AI worker"]
+  W -->|"edits"| S
+  W --> G["Gemini API"]
 ```
 
 | Component | Responsibility |
 |---|---|
 | Web client | Canvas rendering, local undo, presence, offline cache, tools panel |
-| API | Registration, login, workspaces, boards, roles, share links, evaluation hooks, versions and comments |
+| API | Registration, login, workspaces, boards, roles, share links, comments, versions, AI jobs, evaluation hooks |
 | Sync server | Hocuspocus WebSocket server holding the Yjs document per board, role enforcement, persistence |
 | Persistence | MongoDB: snapshots plus incremental updates |
+| AI worker | Takes queued jobs, calls Gemini, writes results to the board |
 
 ## Data model
 
@@ -32,6 +36,7 @@ flowchart LR
 | `snapshots` | `_id` (board), `data`, `at` | Compacted full document state |
 | `versions` | `board`, `objects`, `at` | Restorable history |
 | `comments` | `board`, `oid`, `parent`, `text`, `by`, `mentions` | Threads and mentions |
+| `jobs` | `board`, `kind`, `status`, `created`, `before`, `at` | AI job state and the undo record |
 
 **Board document (Yjs).** One `Y.Map` named `objects` maps an object id to a nested `Y.Map` of fields: `type`, `x`, `y`, `w`, `h`, `text`, plus `from` and `to` for connectors.
 
@@ -70,6 +75,31 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 - Cursors and names use Yjs awareness, sent over the same connection and not stored.
 - Each browser keeps a copy of the document in IndexedDB. Edits made offline are stored locally and merged on reconnect. They survive closing the tab.
 
+## AI facilitator
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as API
+  participant Q as Queue
+  participant W as Worker
+  participant G as Gemini
+  participant M as MongoDB
+  participant D as Board document
+  U->>A: POST /api/boards/:id/ai
+  A->>Q: add job (status queued)
+  A-->>U: job id
+  U->>A: poll job status
+  Q->>W: run job
+  W->>G: prompt asking for JSON
+  W->>D: create objects and move notes
+  W->>M: save created ids and old positions
+  D-->>U: synced to every client
+```
+
+- **Async with progress.** The job moves through `queued`, `thinking`, `applying` and `done`. The panel polls once per second.
+- **Result lands as a normal CRDT edit.** Created shapes, connectors, frames and moved notes are written into the same Yjs document, so everyone sees them.
+
 ## Performance
 
 The canvas draws only objects inside the viewport plus a margin, so panning stays smooth on large boards.
@@ -79,6 +109,7 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 
 | Decision | Reason | Consequence |
 |---|---|---|
+| API, sync and worker share one process by default | Render has no free background workers | A separate worker is supported but not used on free hosting |
 | Same-field conflicts pick one winner | Standard Yjs map behaviour | The losing edit is overwritten, not merged |
 | Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
 | Connectors join object centres | Keeps rendering simple | No routing around shapes |

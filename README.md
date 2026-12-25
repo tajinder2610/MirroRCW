@@ -17,6 +17,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | Realtime | Yjs CRDT sync, live cursors with names, offline edits stored in the browser and merged on reconnect |
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
 | Comments | Threads on objects, `@mentions`, unread-mention notices |
+| AI facilitator | Cluster selected stickies into labelled themes, run asynchronously |
 
 ## Quick start
 
@@ -38,6 +39,11 @@ All settings live in `.env` (see `.env.example`).
 | `MONGODB_URI` | Yes | MongoDB connection string, including the database name |
 | `JWT_SECRET` | Yes | Secret used to sign tokens |
 | `ENABLE_EVAL_HOOKS` | For evaluation | Set to `true` to enable `POST /api/eval/session` |
+| `GEMINI_API_KEY` | For AI | Google AI Studio API key |
+| `GEMINI_MODEL` | No | Text model name, default `gemini-3.5-flash-lite` |
+| `REDIS_URL` | No | Enables the BullMQ queue and multi-instance sync |
+
+Without `REDIS_URL`, AI jobs still run asynchronously inside the web process.
 
 ## Test logins
 
@@ -65,6 +71,7 @@ These endpoints write through the same Yjs document as the canvas, so open brows
 ```
 server.js          Express API, Yjs sync server, persistence
 features.js        Workspaces, comments, versions, AI routes
+ai.js              Gemini client and AI job logic
 client/            React canvas (main.jsx, extras.jsx)
 ```
 
@@ -73,3 +80,4 @@ client/            React canvas (main.jsx, extras.jsx)
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Development | Claude (Anthropic) helped plan the architecture and generate the first version of the server, client, tests and these documents | Code was run, tested and reviewed by the author |
+| Runtime | Google Gemini performs clustering, diagrams, summaries and critique | Output is parsed as JSON and applied as normal board edits |
