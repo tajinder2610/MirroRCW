@@ -99,6 +99,7 @@ sequenceDiagram
 
 - **Async with progress.** The job moves through `queued`, `thinking`, `applying` and `done`. The panel polls once per second.
 - **Result lands as a normal CRDT edit.** Created shapes, connectors, frames and moved notes are written into the same Yjs document, so everyone sees them.
+- **Undo for everyone.** Each job records the ids it created and the previous position of every note it moved. `POST /api/boards/:id/ai/:job/undo` deletes those objects and restores the positions through the document, which syncs to all users. Any editor can press **Undo last AI change**, not just the person who ran it. AI edits are made on the server and so are not in a browser's own Ctrl+Z history, which is why this separate undo exists.
 - **Resilience.** Gemini responses of 429 or 5xx are retried with increasing delays, using a fallback model for the final attempts if configured.
 - **Critique** writes comments instead of objects, and clustering moves only the selected notes.
 
@@ -113,5 +114,6 @@ The canvas draws only objects inside the viewport plus a margin, so panning stay
 |---|---|---|
 | API, sync and worker share one process by default | Render has no free background workers | A separate worker is supported but not used on free hosting |
 | Same-field conflicts pick one winner | Standard Yjs map behaviour | The losing edit is overwritten, not merged |
+| AI undo is one button for the latest job | Simple and predictable for all users | Undo restores recorded positions even if notes moved since |
 | Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
 | Connectors join object centres | Keeps rendering simple | No routing around shapes |

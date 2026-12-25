@@ -75,5 +75,13 @@ export default function features({ app, col, auth, wrap, withDoc, boardToken }) 
     if (queue) await queue.add('ai', { id }); else run(id);
     res.json({ job: id });
   }));
+  app.get('/api/boards/:id/ai-latest', auth(all), wrap(async (req, res) => res.json(await col('jobs').findOne({ board: req.params.id, status: 'done', created: { $exists: true } }, { sort: { at: -1 } }) || {})));
   app.get('/api/boards/:id/ai/:job', auth(all), wrap(async (req, res) => res.json(await col('jobs').findOne({ _id: req.params.job, board: req.params.id }) || {})));
+  app.post('/api/boards/:id/ai/:job/undo', auth(edit), wrap(async (req, res) => {
+    const j = await col('jobs').findOne({ _id: req.params.job, board: req.params.id, status: 'done' });
+    if (!j?.created) return res.status(404).json({ error: 'Nothing to undo' });
+    await withDoc(j.board, m => { j.created.forEach(k => m.delete(k)); for (const [k, v] of Object.entries(j.before)) for (const [f, x] of Object.entries(v)) m.get(k)?.set(f, x); });
+    await col('jobs').updateOne({ _id: j._id }, { $set: { status: 'undone' } });
+    res.json({});
+  }));
 }
