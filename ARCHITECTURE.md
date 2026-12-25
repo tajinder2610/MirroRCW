@@ -2,17 +2,27 @@
 
 ## Overview
 
-Mirro is an Express API with an embedded Yjs sync server, backed by MongoDB.
+Mirro separates concerns into modules that can run as one process (free hosting) or as separate services (`server.js` for API and sync, `worker.js` for AI).
 
 ```mermaid
 flowchart LR
-  C["React and Konva canvas"] <-->|"Yjs updates over WebSocket /ws"| S["API and sync server: Express and Hocuspocus"]
+  subgraph Browser
+    C["React and Konva canvas"]
+    L[("IndexedDB")]
+  end
+  C <-->|"Yjs updates over WebSocket /ws"| S
   C -->|"REST /api"| S
-  C --- L[("IndexedDB")]
+  C --- L
+  subgraph Server
+    S["API and sync server: Express and Hocuspocus"]
+    W["AI worker: BullMQ"]
+  end
   S --> M[("MongoDB")]
-  S -->|"jobs: BullMQ queue when Redis is set"| W["AI worker"]
-  W -->|"edits"| S
+  S -->|"jobs"| R[("Redis")]
+  R --> W
+  W -->|"Yjs client edit"| S
   W --> G["Gemini API"]
+  S <-->|"pub/sub between instances"| R
 ```
 
 | Component | Responsibility |
@@ -74,6 +84,7 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 
 - Cursors and names use Yjs awareness, sent over the same connection and not stored.
 - Each browser keeps a copy of the document in IndexedDB. Edits made offline are stored locally and merged on reconnect. They survive closing the tab.
+- With `REDIS_URL` set, the Hocuspocus Redis extension relays updates between server instances, so users on different instances share a board.
 
 ## AI facilitator
 

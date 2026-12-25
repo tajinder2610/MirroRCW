@@ -18,7 +18,7 @@ Work in progress. Features are added one commit at a time and listed below as th
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
 | Comments | Threads on objects, `@mentions`, unread-mention notices |
 | AI facilitator | Cluster selected stickies, text to diagram, board summary with action items, critique; asynchronous with progress, result synced to all, undoable by any editor |
-| Extras | PNG, SVG and PDF export, retro and user-journey templates, voice to sticky note |
+| Extras | PNG, SVG and PDF export, retro and user-journey templates, voice to sticky note, two-instance scaling over Redis |
 
 ## Quick start
 
@@ -44,6 +44,8 @@ All settings live in `.env` (see `.env.example`).
 | `GEMINI_MODEL` | No | Text model name, default `gemini-3.5-flash-lite` |
 | `GEMINI_FALLBACK_MODEL` | No | Used for the last retries if the main model is busy |
 | `REDIS_URL` | No | Enables the BullMQ queue and multi-instance sync |
+| `EXTERNAL_WORKER` | No | Set to `1` to run AI jobs in `npm run worker` instead of the web process |
+| `SYNC_URL` | With worker | WebSocket URL the worker uses, for example `ws://localhost:3000/ws` |
 
 Without `REDIS_URL`, AI jobs still run asynchronously inside the web process.
 
@@ -74,6 +76,7 @@ These endpoints write through the same Yjs document as the canvas, so open brows
 server.js          Express API, Yjs sync server, persistence
 features.js        Workspaces, comments, versions, AI routes
 ai.js              Gemini client and AI job logic
+worker.js          Optional standalone AI worker
 client/            React canvas (main.jsx, extras.jsx)
 ```
 

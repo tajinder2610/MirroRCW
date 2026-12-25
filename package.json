@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "vite build client",
-    "start": "node --env-file=.env server.js"
+    "start": "node --env-file=.env server.js",
+    "worker": "node --env-file=.env worker.js"
   },
   "dependencies": {
+    "@hocuspocus/extension-redis": "^2.15.3",
     "@hocuspocus/provider": "^2",
     "@hocuspocus/server": "^2",
     "bullmq": "^5.81.6",
