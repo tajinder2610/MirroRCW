@@ -99,6 +99,7 @@ sequenceDiagram
 
 - **Async with progress.** The job moves through `queued`, `thinking`, `applying` and `done`. The panel polls once per second.
 - **Result lands as a normal CRDT edit.** Created shapes, connectors, frames and moved notes are written into the same Yjs document, so everyone sees them.
+- **Critique** writes comments instead of objects, and clustering moves only the selected notes.
 
 ## Performance
 

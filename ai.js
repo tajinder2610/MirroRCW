@@ -22,10 +22,12 @@ export default function makeRun({ col, withDoc, comment }) {
         cluster: `Group these sticky notes into themes. Return {"themes":[{"label":"","ids":[]}]}. Notes: ${context}`,
         diagram: `Draw: ${input}. Return {"nodes":[{"key":"","label":""}],"edges":[{"from":"key","to":"key"}]}`,
         summary: `Summarise this board with action items. Return {"summary":"","actions":[""]}. Board: ${context}`,
+        critique: `Critique this system design. Return {"comments":[{"id":"object id","text":""}]}. Board: ${context}`,
       }[kind];
       const out = await gemini(ask);
       await status('applying');
-      {
+      if (kind === 'critique') for (const c of out.comments) await comment(board, c.id, c.text, 'AI', null);
+      else {
         const before = {}, created = [];
         await withDoc(board, m => {
           const add = o => { const k = crypto.randomUUID(); m.set(k, new Y.Map(Object.entries({ w: 160, h: 120, text: '', ...o }))); created.push(k); return k; };
