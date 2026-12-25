@@ -12,6 +12,7 @@
     "bullmq": "^5.81.6",
     "express": "^4",
     "jsonwebtoken": "^9",
+    "jspdf": "^2.5.2",
     "konva": "^9",
     "mongodb": "^6",
     "react": "^18",
