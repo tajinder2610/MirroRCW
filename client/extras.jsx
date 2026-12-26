@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { apiUrl } from './config.js';
 
 export const call = async (url, token, body) => {
-  const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) });
+  const r = await fetch(apiUrl(url), { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) });
   const d = await r.json();
   if (!r.ok) { alert(d.error); throw new Error(d.error); }
   return d;

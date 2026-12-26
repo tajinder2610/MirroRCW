@@ -36,6 +36,7 @@ All settings live in `.env` (see `.env.example`).
 |---|---|---|
 | `MONGODB_URI` | Yes | MongoDB connection string, including the database name |
 | `JWT_SECRET` | Yes | Secret used to sign tokens |
+| `FRONTEND_URL` | For split hosting | Comma-separated exact browser origins allowed to call the API (for example, `https://mirro.vercel.app`) |
 | `ENABLE_EVAL_HOOKS` | For evaluation | Set to `true` to enable `POST /api/eval/session` |
 | `GEMINI_API_KEY` | For AI | Google AI Studio API key |
 | `GEMINI_MODEL` | No | Text model name, default `gemini-3.5-flash-lite` |
@@ -103,13 +104,16 @@ With `AI=1` it also runs all four AI actions and their undo. `mock.js` is a loca
 
 Known limitations are listed in `ARCHITECTURE.md`.
 
-## Deployment (Render)
+## Deployment (Vercel + Render)
 
-1. Create a Web Service from this repository on the free plan.
-2. Build command `npm install && npm run build`, start command `node server.js`.
-3. Add the environment variables above (`ENABLE_EVAL_HOOKS=true` for evaluation).
-4. Optional: add a Render Key Value instance and set `REDIS_URL` to its internal URL.
-5. Free instances sleep when idle, so add an uptime monitor pinging the URL every 5 minutes.
+The repository includes a Render Blueprint (`render.yaml`) for the API and a Vercel build configuration (`vercel.json`) for the static client. MongoDB Atlas is required; Redis and Gemini are optional.
+
+1. In Render, create a Blueprint Instance from this repository. Set `MONGODB_URI` to your Atlas connection string and deploy the `mirro-api` web service. Render generates `JWT_SECRET`; do not use the example secret in production. The API health check is available at `/api/health`.
+2. In Vercel, import the same repository with the repository root as the project root. Add `VITE_API_URL` as the base URL of the Render service (for example, `https://mirro-api.onrender.com`) and deploy. `VITE_WS_URL` is optional; when omitted, the client derives its secure WebSocket URL from `VITE_API_URL`.
+3. Set `FRONTEND_URL` on Render to the exact deployed Vercel origin (for example, `https://mirro.vercel.app`, without a trailing slash), then redeploy the API. Add comma-separated origins if you also need a custom domain.
+4. Add optional `GEMINI_API_KEY` on Render to enable AI features, and `REDIS_URL` if you want Redis-backed queueing and multi-instance sync.
+
+The Render free web service can sleep when idle, causing cold starts. Set `ENABLE_EVAL_HOOKS=true` only when evaluation endpoints are needed.
 
 ## Project layout
 

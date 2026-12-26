@@ -59,6 +59,18 @@ const hp = Server.configure({
 });
 
 const app = express();
+const frontendOrigins = (process.env.FRONTEND_URL || '').split(',').map(origin => origin.trim()).filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.get('Origin');
+  if (origin && frontendOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(!origin || frontendOrigins.includes(origin) ? 204 : 403);
+  next();
+});
 app.use(express.json({ limit: '100kb' }));
 const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error' }); });
 const auth = roles => (req, res, next) => {
@@ -138,6 +150,7 @@ app.patch('/api/boards/:id/objects/:oid', auth(['owner', 'editor']), wrap(async 
 }));
 
 features({ app, col, auth, wrap, withDoc, boardToken });
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use(express.static('client/dist'));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });

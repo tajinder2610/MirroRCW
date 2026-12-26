@@ -5,9 +5,10 @@ import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Stage, Layer, Group, Rect, Ellipse, Text, Arrow, Transformer } from 'react-konva';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { Home, Tools } from './extras.jsx';
+import { apiUrl, WS_URL } from './config.js';
 
 const api = async (url, body, token) => {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+  const r = await fetch(apiUrl(url), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
   const d = await r.json();
   if (!r.ok) throw new Error(d.error);
   return d;
@@ -38,7 +39,7 @@ function Board({ id, token }) {
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   useEffect(() => {
     const doc = new Y.Doc(), map = doc.getMap('objects');
-    const provider = new HocuspocusProvider({ url: location.origin.replace('http', 'ws') + '/ws', name: id, document: doc, token,
+    const provider = new HocuspocusProvider({ url: WS_URL, name: id, document: doc, token,
       onAwarenessChange: ({ states }) => setPeers(states) });
     const local = new IndexeddbPersistence(id, doc);
     const undo = new Y.UndoManager(map, { trackedOrigins: new Set(['me']) });
