@@ -9,8 +9,8 @@ Mirro is a realtime collaborative whiteboard with an AI facilitator. Teams edit 
 
 | Area | What is included |
 |---|---|
-| Auth and permissions | Registration and login, workspaces with members, boards, four roles enforced on the server, role-scoped share links |
-| Canvas | Infinite pan and zoom, sticky notes, rectangles, ellipses, text, frames, connectors attached to shapes, select, move, resize, per-user undo and redo |
+| Auth and permissions | Registration and login, workspaces with members, boards, owner-only deletion, four roles enforced on the server, role-scoped share links |
+| Canvas | Infinite pan and zoom, sticky notes, rectangles, ellipses, text, frames, free or shape-attached connectors, multiline text editing, select, move, resize, per-user undo and redo |
 | Realtime | Yjs CRDT sync, live cursors with names, offline edits stored in the browser and merged on reconnect |
 | History | Incremental updates compacted into snapshots, automatic and manual versions, restore for everyone |
 | Comments | Threads on objects, `@mentions`, unread-mention notices |
@@ -19,7 +19,11 @@ Mirro is a realtime collaborative whiteboard with an AI facilitator. Teams edit 
 
 ## Quick start
 
-Requires Node.js 20.6 or newer and a MongoDB database (MongoDB Atlas free tier works).
+Requires Node.js 20.6 or newer and a MongoDB replica set or sharded cluster with transaction support (MongoDB Atlas free tier works).
+
+Workspace owners can permanently delete a board or its entire workspace after confirmation. Deletion removes server-side board content, comments, history, and AI jobs, and disconnects active collaborators. Previously saved offline copies in collaborators' browsers are not remotely erased and cannot reconnect to a deleted board.
+
+On a board, click empty canvas to clear the selection. Choose Connector and click its start and end points, or select two shapes and use Connect to attach them. Escape cancels connector placement. Shape text is centered and shortened with `...` when it does not fit; edit the object to see the full text. Editors can press Delete to remove selected objects and Ctrl+Z (Cmd+Z on Mac) to undo; text fields keep their normal editing behavior.
 
 ```bash
 npm install
@@ -46,6 +50,10 @@ All settings live in `.env` (see `.env.example`).
 | `SYNC_URL` | With worker | WebSocket URL the worker uses, for example `ws://localhost:3000/ws` |
 
 Without `REDIS_URL`, AI jobs still run asynchronously inside the web process.
+
+Registration requires a username, email, and password. The username appears in the account navbar; existing accounts without a username continue to show their email.
+
+Log out from the workspace or board to clear the current tab's account session. This does not revoke previously issued account tokens or shared board links; they remain valid until they expire. Offline board copies remain in the browser.
 
 ## Test logins
 
@@ -87,6 +95,8 @@ These endpoints write through the same Yjs document as the canvas, so open brows
 - a 2,000-object board syncing
 
 With `AI=1` it also runs all four AI actions and their undo. `mock.js` is a local stand-in for Gemini (`GEMINI_URL=http://localhost:4010`), so these checks need no API key.
+
+Run `node --env-file=.env --test deletion.test.js` to test deletion and concurrent writes using a temporary database on the configured MongoDB deployment. The test removes that database afterward.
 
 ## Feature status
 

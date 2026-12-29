@@ -39,7 +39,7 @@ flowchart LR
 
 | Collection | Fields | Purpose |
 |---|---|---|
-| `users` | `email`, `salt`, `hash` | Accounts, passwords hashed with scrypt |
+| `users` | `email`, `username`, `salt`, `hash` | Accounts, display usernames and passwords hashed with scrypt; older accounts may not have a username |
 | `workspaces` | `name`, `members[{email, role}]` | Membership and workspace role |
 | `boards` | `_id`, `owner` or `ws`, `name` | Board registry |
 | `updates` | `doc`, `data` | Incremental Yjs updates, batched about once per second |
@@ -61,6 +61,7 @@ flowchart LR
 | Comment | Yes | Yes | Yes | No |
 | Save and restore versions, run AI | Yes | Yes | No | No |
 | Create share links | Yes | No | No | No |
+| Delete a workspace or its boards | Yes | No | No | No |
 
 On WebSocket connections, anyone who is not an owner or editor gets a read-only connection, so the server drops their edits.
 
@@ -79,6 +80,7 @@ Boards use Yjs, a CRDT. Edits are merged, never rejected.
 3. Loading a board applies the snapshot, then the remaining updates in `_id` order.
 4. During the store hook, a `versions` entry is added if the newest one is over five minutes old. Users can also save versions manually.
 5. Restoring a version replaces the objects map inside the live document with the saved objects, so it is a normal edit that every client receives. A safety copy of the current state is saved first.
+6. Owner deletion uses MongoDB transactions to remove boards and their server-side data. Board writes use the board record as a transaction fence, preventing concurrent sync, comment, version, and AI writes from recreating deleted data. MongoDB must support transactions. Server instances disconnect deleted-board sessions; browser-local offline copies are not remotely erased.
 
 ## Realtime and offline
 
@@ -131,7 +133,7 @@ The free hosting setup is a single Render web service serving the built client, 
 | AI undo is one button for the latest job | Simple and predictable for all users | Undo restores recorded positions even if notes moved since |
 | Comments and AI status are polled | Simpler than another channel | Notices can take a few seconds |
 | Notifications appear while the board is open | No email service | No email or push alerts |
-| Share-link users choose any display name | Links carry no identity | Mentions of such names are not verified accounts |
+| Share links carry a display name | Links carry no verified account identity | Mentions of such names are not verified accounts |
 | Versions are full JSON copies | Easy to restore and inspect | Storage grows on large, busy boards |
-| Connectors join object centres | Keeps rendering simple | No routing around shapes |
+| Connectors join two chosen points or selected object centres | Keeps rendering simple | No routing around shapes |
 | Free-tier hosting | Cost | Cold starts after idle time, small CPU and memory |

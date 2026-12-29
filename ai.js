@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import * as Y from 'yjs';
+import { BoardDeletedError } from './board-storage.js';
 
-export default function makeRun({ col, withDoc, comment }) {
+export default function makeRun({ col, withDoc, comment, boardWrite }) {
   // AI facilitator
     async function gemini(prompt) {
     const models = [process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', process.env.GEMINI_FALLBACK_MODEL].filter(Boolean);
@@ -22,7 +23,8 @@ export default function makeRun({ col, withDoc, comment }) {
   }
   async function run(id) {
     const job = await col('jobs').findOne({ _id: id });
-    const status = (s, extra) => col('jobs').updateOne({ _id: id }, { $set: { status: s, ...extra } });
+    if (!job) return;
+    const status = (s, extra) => boardWrite(job.board, session => col('jobs').updateOne({ _id: id }, { $set: { status: s, ...extra } }, { session }));
     try {
       await status('thinking');
       const { board, kind, input, ids = [] } = job;
@@ -52,10 +54,15 @@ export default function makeRun({ col, withDoc, comment }) {
           }
           if (kind === 'summary') add({ type: 'sticky', x: 0, y: base, w: 420, h: 320, text: out.summary + '\n\nActions:\n- ' + out.actions.join('\n- ') });
         });
-        await col('jobs').updateOne({ _id: id }, { $set: { before, created } });
+        await boardWrite(board, session => col('jobs').updateOne({ _id: id }, { $set: { before, created } }, { session }));
       }
       await status('done');
-    } catch (e) { console.error(e); await status('failed', { error: e.message }); }
+    } catch (e) {
+      if (e instanceof BoardDeletedError) return;
+      console.error(e);
+      try { await status('failed', { error: e.message }); }
+      catch (statusError) { if (!(statusError instanceof BoardDeletedError)) throw statusError; }
+    }
   }
   return run;
 }
